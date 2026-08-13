@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07110c">
+<title>Acoustic Link — iPhone 音響モデム</title>
+<style>
+  :root{
+    --bg:#07110c;
+    --panel:#0c1a12;
+    --panel2:#0a150f;
+    --line:#1e3a2a;
+    --text:#e8f7ed;
+    --muted:#87a991;
+    --accent:#6df29a;
+    --accent2:#40c87a;
+    --warn:#ffd479;
+    --danger:#ff8b8b;
+    --shadow:0 18px 50px rgba(0,0,0,.28);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 500px at 50% -120px, rgba(83,224,139,.11), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit}
+  button{-webkit-tap-highlight-color:transparent}
+  .app{
+    width:min(760px,100%);
+    margin:0 auto;
+    padding:calc(22px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:16px;
+    margin-bottom:18px;
+  }
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{
+    width:44px;height:44px;border-radius:14px;
+    display:grid;place-items:center;
+    background:linear-gradient(145deg,#153d25,#0e2819);
+    border:1px solid #28583a;
+    box-shadow:var(--shadow);
+  }
+  .logo svg{width:25px;height:25px}
+  h1{font-size:22px;letter-spacing:-.02em;margin:0 0 3px}
+  .subtitle{margin:0;color:var(--muted);font-size:13px}
+  .badge{
+    white-space:nowrap;
+    font:700 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:#9df6ba;
+    border:1px solid #28583a;
+    background:#0d2115;
+    padding:7px 9px;border-radius:999px;
+  }
+  .card{
+    background:linear-gradient(180deg,rgba(14,31,21,.97),rgba(9,22,15,.97));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    margin-top:14px;
+  }
+  .status-card{padding:18px}
+  .status-row{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+  }
+  .state{display:flex;align-items:center;gap:10px;min-width:0}
+  .dot{
+    width:10px;height:10px;border-radius:50%;
+    background:#5b6c60;
+    box-shadow:0 0 0 5px rgba(91,108,96,.1);
+    flex:0 0 auto;
+  }
+  .dot.live{background:var(--accent);box-shadow:0 0 0 5px rgba(109,242,154,.11),0 0 24px rgba(109,242,154,.32)}
+  .dot.busy{background:var(--warn);box-shadow:0 0 0 5px rgba(255,212,121,.09)}
+  .dot.bad{background:var(--danger);box-shadow:0 0 0 5px rgba(255,139,139,.09)}
+  .state-label{font-weight:750;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis}
+  .freq{
+    color:var(--muted);
+    font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  canvas{
+    width:100%;height:86px;display:block;margin-top:14px;
+    background:#07110c;border:1px solid #183021;border-radius:12px;
+  }
+  .meters{
+    display:grid;grid-template-columns:1fr 1fr 1fr;
+    gap:8px;margin-top:10px;
+  }
+  .metric{
+    background:var(--panel2);border:1px solid #173020;border-radius:12px;
+    padding:10px 11px;min-width:0;
+  }
+  .metric span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+  .metric strong{
+    display:block;font:650 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .controls{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:14px;
+  }
+  .btn{
+    min-height:48px;border-radius:13px;border:1px solid #2a5e3e;
+    background:#112a1a;color:#dcf8e5;font-weight:720;
+    padding:10px 12px;cursor:pointer;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{
+    background:linear-gradient(180deg,#2bd16a,#20b95b);
+    color:#041108;border-color:#43e47e;
+  }
+  .btn.ghost{background:#0b1b12;color:#a8c8b3}
+  .btn:disabled{opacity:.34;cursor:not-allowed;transform:none}
+  .section-title{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 16px 0;
+  }
+  .section-title h2{font-size:13px;margin:0;color:#dff4e5;letter-spacing:.01em}
+  .section-title span{font-size:11px;color:var(--muted)}
+  .composer{padding:12px 14px 14px}
+  .input-row{display:flex;gap:9px}
+  input{
+    min-width:0;flex:1;height:48px;border-radius:13px;
+    background:#07110c;border:1px solid #21422e;color:var(--text);
+    padding:0 14px;outline:none;
+  }
+  input:focus{border-color:#3e9e63;box-shadow:0 0 0 3px rgba(67,210,112,.09)}
+  .send{width:100px;flex:0 0 100px}
+  .hint{margin:9px 2px 0;color:var(--muted);font-size:11px;line-height:1.5}
+  .terminal{
+    background:#040a06;
+    border-top:1px solid #16301f;
+    padding:14px 15px 16px;
+    height:245px;overflow:auto;
+    font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:#bde8c9;
+    white-space:pre-wrap;overflow-wrap:anywhere;
+  }
+  .terminal .dim{color:#63846d}
+  .terminal .ok{color:#7ff1a4}
+  .terminal .warn{color:#ffd479}
+  .terminal .err{color:#ff9b9b}
+  .footer{
+    color:#6f9179;font-size:11px;line-height:1.55;
+    margin:13px 4px 0;text-align:center;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(20px);
+    background:#17271d;border:1px solid #345843;color:#e7f7ec;
+    box-shadow:var(--shadow);border-radius:999px;padding:10px 14px;
+    font-size:12px;opacity:0;pointer-events:none;transition:.22s ease;
+    max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-width:560px){
+    .meters{grid-template-columns:1fr 1fr}
+    .metric:last-child{grid-column:1/-1}
+    .controls{grid-template-columns:1fr 1fr}
+    .controls .hang{grid-column:1/-1}
+    .input-row{flex-direction:column}
+    .send{width:100%;flex-basis:auto}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 13.5h3l2-6 3.2 10L15 10l2 3.5h3" stroke="#7af0a1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Acoustic Link</h1>
+        <p class="subtitle">iPhone同士を音だけでつなぐ実験用モデム</p>
+      </div>
+    </div>
+    <div class="badge">v1.0</div>
+  </header>
+
+  <section class="card status-card">
+    <div class="status-row">
+      <div class="state">
+        <span id="dot" class="dot"></span>
+        <div id="stateLabel" class="state-label">待機中</div>
+      </div>
+      <div id="freqLabel" class="freq">— Hz</div>
+    </div>
+
+    <canvas id="spectrum" width="700" height="110"></canvas>
+
+    <div class="meters">
+      <div class="metric"><span>Microphone</span><strong id="micMetric">未許可</strong></div>
+      <div class="metric"><span>Audio</span><strong id="audioMetric">—</strong></div>
+      <div class="metric"><span>Link</span><strong id="linkMetric">DISCONNECTED</strong></div>
+    </div>
+
+    <div class="controls">
+      <button id="listenBtn" class="btn">マイクを開始</button>
+      <button id="callBtn" class="btn primary" disabled>CALL</button>
+      <button id="hangBtn" class="btn ghost hang" disabled>切断</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-title">
+      <h2>MESSAGE</h2>
+      <span>最大 40 bytes</span>
+    </div>
+    <div class="composer">
+      <div class="input-row">
+        <input id="messageInput" maxlength="40" value="HELLO" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="送信メッセージ">
+        <button id="sendBtn" class="btn primary send" disabled>SEND</button>
+      </div>
+      <div class="hint">データは4-FSKで送信します。短いASCII文字列ほど安定します。送信中は数秒間、電子音が鳴ります。</div>
+    </div>
+    <div id="terminal" class="terminal" aria-live="polite"></div>
+  </section>
+
+  <div class="footer">
+    2台とも「マイクを開始」→ 片方だけ「CALL」。静かな場所で20〜50cm程度離して試してください。<br>
+    Web Audio / マイクAPIのため、HTTPSで開いてください。
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const CFG = {
+    CALL_HZ: 1650,
+    ACK_HZ: 2050,
+    DATA_START_HZ: 2650,
+    DATA_FREQS: [1100, 1450, 1800, 2150],
+    TONE_TOLERANCE: 125,
+    HANDSHAKE_HOLD_MS: 430,
+    HANDSHAKE_TONE_MS: 760,
+    DATA_START_MS: 700,
+    DATA_GAP_MS: 170,
+    SYMBOL_MS: 120,
+    MAX_BYTES: 40,
+    FFT_SIZE: 4096,
+    MIN_DB: -58
+  };
+
+  const MAGIC = 0xA7;
+
+  const ui = {
+    dot: document.getElementById("dot"),
+    state: document.getElementById("stateLabel"),
+    freq: document.getElementById("freqLabel"),
+    mic: document.getElementById("micMetric"),
+    audio: document.getElementById("audioMetric"),
+    link: document.getElementById("linkMetric"),
+    spectrum: document.getElementById("spectrum"),
+    terminal: document.getElementById("terminal"),
+    listen: document.getElementById("listenBtn"),
+    call: document.getElementById("callBtn"),
+    hang: document.getElementById("hangBtn"),
+    input: document.getElementById("messageInput"),
+    send: document.getElementById("sendBtn"),
+    toast: document.getElementById("toast")
+  };
+
+  let audioCtx = null;
+  let analyser = null;
+  let micStream = null;
+  let rafId = null;
+
+  let listening = false;
+  let connected = false;
+  let state = "idle";
+  let txBusy = false;
+  let ignoreRxUntil = 0;
+
+  let callSince = 0;
+  let ackSince = 0;
+  let callCooldownUntil = 0;
+  let ackCooldownUntil = 0;
+
+  let dataStartSince = 0;
+  let dataStartArmed = false;
+
+  const rx = {
+    active: false,
+    symbols: [],
+    bytes: [],
+    expectedSymbols: null,
+    nextSampleAt: 0,
+    startedAt: 0
+  };
+
+  const spectrumCtx = ui.spectrum.getContext("2d");
+  let lastPeakHz = null;
+  let lastPeakDb = null;
+
+  function now() {
+    return performance.now();
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  function stamp() {
+    const d = new Date();
+    return d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+  }
+
+  function log(text, tone = "normal") {
+    const line = document.createElement("div");
+    if (tone === "dim") line.className = "dim";
+    if (tone === "ok") line.className = "ok";
+    if (tone === "warn") line.className = "warn";
+    if (tone === "err") line.className = "err";
+    line.textContent = `[${stamp()}] ${text}`;
+    ui.terminal.appendChild(line);
+    ui.terminal.scrollTop = ui.terminal.scrollHeight;
+  }
+
+  function toast(text) {
+    ui.toast.textContent = text;
+    ui.toast.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => ui.toast.classList.remove("show"), 2200);
+  }
+
+  function setState(next, label) {
+    state = next;
+    ui.state.textContent = label;
+
+    ui.dot.className = "dot";
+    if (next === "listening" || next === "connected") ui.dot.classList.add("live");
+    if (next === "calling" || next === "negotiating" || next === "receiving") ui.dot.classList.add("busy");
+    if (next === "error") ui.dot.classList.add("bad");
+
+    ui.link.textContent = connected ? "CONNECTED" : "DISCONNECTED";
+    ui.call.disabled = !listening || txBusy;
+    ui.send.disabled = !connected || txBusy;
+    ui.hang.disabled = !listening && !connected;
+  }
+
+  function setTxBusy(value) {
+    txBusy = value;
+    ui.listen.disabled = value;
+    ui.call.disabled = value || !listening;
+    ui.send.disabled = value || !connected;
+  }
+
+  function isNear(value, target, tolerance = CFG.TONE_TOLERANCE) {
+    return value !== null && Math.abs(value - target) <= tolerance;
+  }
+
+  function crc8(bytes) {
+    let crc = 0x00;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let i = 0; i < 8; i++) {
+        crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
+      }
+    }
+    return crc;
+  }
+
+  async function ensureAudioContext() {
+    if (!window.isSecureContext) {
+      throw new Error("このページはHTTPSではありません。HTTPSで開いてください。");
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("このSafariではマイクAPIを利用できません。HTTPSの通常タブで開いてください。");
+    }
+
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+
+    ui.audio.textContent = `${Math.round(audioCtx.sampleRate / 100) / 10} kHz`;
+  }
+
+  async function startMicrophone() {
+    await ensureAudioContext();
+
+    if (!micStream) {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1
+        }
+      });
+
+      const source = audioCtx.createMediaStreamSource(micStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = CFG.FFT_SIZE;
+      analyser.smoothingTimeConstant = 0.05;
+      source.connect(analyser);
+    }
+
+    listening = true;
+    ui.mic.textContent = "READY";
+    ui.listen.textContent = "マイク起動済み";
+    ui.listen.disabled = true;
+
+    setState("listening", "受信待機");
+    log("MIC READY / 受信を開始しました", "ok");
+
+    if (!rafId) rafId = requestAnimationFrame(loop);
+  }
+
+  async function playTone(freq, durationMs, gain = 0.18) {
+    await ensureAudioContext();
+
+    return new Promise(resolve => {
+      const osc = audioCtx.createOscillator();
+      const amp = audioCtx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+      const t0 = audioCtx.currentTime;
+      const t1 = t0 + durationMs / 1000;
+
+      amp.gain.setValueAtTime(0.0001, t0);
+      amp.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+      amp.gain.setValueAtTime(gain, Math.max(t0 + 0.012, t1 - 0.018));
+      amp.gain.exponentialRampToValueAtTime(0.0001, t1);
+
+      osc.connect(amp).connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t1 + 0.01);
+      osc.onended = resolve;
+    });
+  }
+
+  function dominantTone() {
+    if (!analyser || !audioCtx) return { hz: null, db: null, bins: null };
+
+    const data = new Float32Array(analyser.frequencyBinCount);
+    analyser.getFloatFrequencyData(data);
+
+    const minHz = 850;
+    const maxHz = 2850;
+    const minBin = Math.max(0, Math.floor(minHz * analyser.fftSize / audioCtx.sampleRate));
+    const maxBin = Math.min(data.length - 1, Math.ceil(maxHz * analyser.fftSize / audioCtx.sampleRate));
+
+    let bestDb = -Infinity;
+    let bestBin = -1;
+
+    for (let i = minBin; i <= maxBin; i++) {
+      if (data[i] > bestDb) {
+        bestDb = data[i];
+        bestBin = i;
+      }
+    }
+
+    if (bestBin < 0 || bestDb < CFG.MIN_DB) {
+      return { hz: null, db: bestDb, bins: data };
+    }
+
+    const hz = bestBin * audioCtx.sampleRate / analyser.fftSize;
+    return { hz, db: bestDb, bins: data };
+  }
+
+  function drawSpectrum(bins) {
+    const c = spectrumCtx;
+    const w = ui.spectrum.width;
+    const h = ui.spectrum.height;
+
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = "#07110c";
+    c.fillRect(0, 0, w, h);
+
+    c.strokeStyle = "rgba(93,142,109,.16)";
+    c.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = Math.round((h / 4) * i) + 0.5;
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(w, y);
+      c.stroke();
+    }
+
+    if (!bins || !audioCtx) return;
+
+    const minHz = 850;
+    const maxHz = 2850;
+    const start = Math.floor(minHz * analyser.fftSize / audioCtx.sampleRate);
+    const end = Math.ceil(maxHz * analyser.fftSize / audioCtx.sampleRate);
+
+    c.beginPath();
+    c.strokeStyle = "#6df29a";
+    c.lineWidth = 2;
+
+    for (let x = 0; x < w; x++) {
+      const ratio = x / (w - 1);
+      const idx = Math.round(start + (end - start) * ratio);
+      const db = Math.max(-95, Math.min(-20, bins[idx]));
+      const y = h - ((db + 95) / 75) * h;
+      if (x === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.stroke();
+
+    if (lastPeakHz !== null) {
+      const x = ((lastPeakHz - minHz) / (maxHz - minHz)) * w;
+      c.strokeStyle = "rgba(255,212,121,.9)";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, h);
+      c.stroke();
+    }
+  }
+
+  async function placeCall() {
+    if (txBusy) return;
+
+    try {
+      if (!listening) await startMicrophone();
+
+      setTxBusy(true);
+      setState("calling", "呼び出し中");
+      log("CALL → 1650 Hz carrier");
+
+      ignoreRxUntil = now() + CFG.HANDSHAKE_TONE_MS + 180;
+      await playTone(CFG.CALL_HZ, CFG.HANDSHAKE_TONE_MS, 0.22);
+
+      setTxBusy(false);
+      setState("negotiating", "応答待ち");
+      log("ACK を待っています…", "dim");
+    } catch (e) {
+      handleError(e);
+    }
+  }
+
+  async function onIncomingCall() {
+    if (txBusy || now() < callCooldownUntil) return;
+
+    callCooldownUntil = now() + 2400;
+    log("← CALL DETECTED", "ok");
+    setState("negotiating", "接続交渉中");
+
+    await sleep(260);
+
+    setTxBusy(true);
+    log("ACK → 2050 Hz");
+    ignoreRxUntil = now() + CFG.HANDSHAKE_TONE_MS + 220;
+    await playTone(CFG.ACK_HZ, CFG.HANDSHAKE_TONE_MS, 0.22);
+
+    connected = true;
+    setTxBusy(false);
+    setState("connected", "接続済み");
+    ui.link.textContent = "CONNECTED";
+    log("CONNECTED / 応答側", "ok");
+    toast("接続しました");
+  }
+
+  function onIncomingAck() {
+    if (now() < ackCooldownUntil) return;
+    ackCooldownUntil = now() + 2200;
+
+    connected = true;
+    setState("connected", "接続済み");
+    ui.link.textContent = "CONNECTED";
+    log("← ACK DETECTED", "ok");
+    log("CONNECTED / 発信側", "ok");
+    toast("接続しました");
+  }
+
+  function packetBytes(text) {
+    const payload = [...new TextEncoder().encode(text)].slice(0, CFG.MAX_BYTES);
+    const body = [MAGIC, payload.length, ...payload];
+    return [...body, crc8(body)];
+  }
+
+  function byteToSymbols(byte) {
+    return [
+      (byte >> 6) & 0x03,
+      (byte >> 4) & 0x03,
+      (byte >> 2) & 0x03,
+      byte & 0x03
+    ];
+  }
+
+  async function sendMessage() {
+    if (!connected || txBusy) return;
+
+    const text = ui.input.value.trim();
+    if (!text) {
+      toast("メッセージを入力してください");
+      return;
+    }
+
+    const bytes = packetBytes(text);
+    const symbols = bytes.flatMap(byteToSymbols);
+    const txMs = CFG.DATA_START_MS + CFG.DATA_GAP_MS + symbols.length * CFG.SYMBOL_MS + 240;
+
+    try {
+      setTxBusy(true);
+      setState("calling", "送信中");
+      log(`TX → "${text}" (${bytes.length} bytes)`);
+
+      ignoreRxUntil = now() + txMs;
+
+      await playTone(CFG.DATA_START_HZ, CFG.DATA_START_MS, 0.20);
+      await sleep(CFG.DATA_GAP_MS);
+
+      for (const symbol of symbols) {
+        await playTone(CFG.DATA_FREQS[symbol], CFG.SYMBOL_MS, 0.18);
+      }
+
+      await sleep(80);
+      setTxBusy(false);
+      setState("connected", "接続済み");
+      log("TX COMPLETE", "ok");
+    } catch (e) {
+      setTxBusy(false);
+      handleError(e);
+    }
+  }
+
+  function resetRx() {
+    rx.active = false;
+    rx.symbols = [];
+    rx.bytes = [];
+    rx.expectedSymbols = null;
+    rx.nextSampleAt = 0;
+    rx.startedAt = 0;
+  }
+
+  function beginDataCapture(t) {
+    resetRx();
+    rx.active = true;
+    rx.startedAt = t;
+    rx.nextSampleAt = t + CFG.DATA_GAP_MS + CFG.SYMBOL_MS / 2;
+    setState("receiving", "受信中");
+    log("← DATA CARRIER", "dim");
+  }
+
+  function nearestSymbol(hz) {
+    if (hz === null) return null;
+
+    let best = -1;
+    let bestDiff = Infinity;
+    CFG.DATA_FREQS.forEach((f, i) => {
+      const d = Math.abs(hz - f);
+      if (d < bestDiff) {
+        bestDiff = d;
+        best = i;
+      }
+    });
+
+    return bestDiff <= CFG.TONE_TOLERANCE ? best : null;
+  }
+
+  function symbolsToByte(symbols, offset) {
+    return ((symbols[offset] & 3) << 6) |
+           ((symbols[offset + 1] & 3) << 4) |
+           ((symbols[offset + 2] & 3) << 2) |
+           (symbols[offset + 3] & 3);
+  }
+
+  function processRxSample(hz) {
+    const symbol = nearestSymbol(hz);
+
+    if (symbol === null) {
+      log("RX SYMBOL LOST / パケットを破棄", "warn");
+      resetRx();
+      setState(connected ? "connected" : "listening", connected ? "接続済み" : "受信待機");
+      return;
+    }
+
+    rx.symbols.push(symbol);
+
+    if (rx.symbols.length % 4 === 0) {
+      const offset = rx.symbols.length - 4;
+      rx.bytes.push(symbolsToByte(rx.symbols, offset));
+
+      if (rx.bytes.length === 1 && rx.bytes[0] !== MAGIC) {
+        log("RX MAGIC ERROR", "warn");
+        resetRx();
+        setState(connected ? "connected" : "listening", connected ? "接続済み" : "受信待機");
+        return;
+      }
+
+      if (rx.bytes.length === 2) {
+        const len = rx.bytes[1];
+        if (len > CFG.MAX_BYTES) {
+          log("RX LENGTH ERROR", "warn");
+          resetRx();
+          setState(connected ? "connected" : "listening", connected ? "接続済み" : "受信待機");
+          return;
+        }
+        rx.expectedSymbols = (2 + len + 1) * 4;
+      }
+    }
+
+    if (rx.expectedSymbols !== null && rx.symbols.length >= rx.expectedSymbols) {
+      finishPacket();
+    }
+  }
+
+  function finishPacket() {
+    const bytes = rx.bytes.slice();
+    resetRx();
+
+    const receivedCrc = bytes[bytes.length - 1];
+    const body = bytes.slice(0, -1);
+    const computedCrc = crc8(body);
+
+    if (receivedCrc !== computedCrc) {
+      log(`RX CRC ERROR (got ${receivedCrc.toString(16).padStart(2,"0")}, expected ${computedCrc.toString(16).padStart(2,"0")})`, "err");
+      setState(connected ? "connected" : "listening", connected ? "接続済み" : "受信待機");
+      return;
+    }
+
+    const length = body[1];
+    const payload = body.slice(2, 2 + length);
+    const text = new TextDecoder().decode(new Uint8Array(payload));
+
+    connected = true;
+    setState("connected", "接続済み");
+    ui.link.textContent = "CONNECTED";
+    log(`RX ← "${text}"`, "ok");
+    toast("メッセージを受信しました");
+  }
+
+  function hangUp() {
+    connected = false;
+    resetRx();
+    callSince = ackSince = dataStartSince = 0;
+    dataStartArmed = false;
+
+    setState(listening ? "listening" : "idle", listening ? "受信待機" : "待機中");
+    ui.link.textContent = "DISCONNECTED";
+    log("NO CARRIER / 切断", "dim");
+  }
+
+  function handleDetectors(hz, t) {
+    if (t < ignoreRxUntil || txBusy || rx.active) {
+      callSince = ackSince = 0;
+      return;
+    }
+
+    if (isNear(hz, CFG.DATA_START_HZ, 140)) {
+      if (!dataStartSince) dataStartSince = t;
+      if (t - dataStartSince >= 420) dataStartArmed = true;
+    } else {
+      if (dataStartArmed) {
+        dataStartArmed = false;
+        dataStartSince = 0;
+        beginDataCapture(t);
+        return;
+      }
+      dataStartSince = 0;
+    }
+
+    if (isNear(hz, CFG.CALL_HZ)) {
+      if (!callSince) callSince = t;
+      if (t - callSince >= CFG.HANDSHAKE_HOLD_MS) {
+        callSince = 0;
+        onIncomingCall();
+      }
+    } else {
+      callSince = 0;
+    }
+
+    if (isNear(hz, CFG.ACK_HZ)) {
+      if (!ackSince) ackSince = t;
+      if (t - ackSince >= CFG.HANDSHAKE_HOLD_MS) {
+        ackSince = 0;
+        onIncomingAck();
+      }
+    } else {
+      ackSince = 0;
+    }
+  }
+
+  function loop() {
+    if (!listening || !analyser) {
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
+
+    const t = now();
+    const result = dominantTone();
+
+    lastPeakHz = result.hz;
+    lastPeakDb = result.db;
+
+    ui.freq.textContent = result.hz === null ? "— Hz" : `${Math.round(result.hz)} Hz`;
+    drawSpectrum(result.bins);
+
+    if (rx.active && t >= rx.nextSampleAt) {
+      if (t - rx.nextSampleAt > CFG.SYMBOL_MS * 0.65) {
+        log("RX TIMING ERROR / パケットを破棄", "warn");
+        resetRx();
+        setState(connected ? "connected" : "listening", connected ? "接続済み" : "受信待機");
+      } else {
+        processRxSample(result.hz);
+        rx.nextSampleAt += CFG.SYMBOL_MS;
+      }
+    } else {
+      handleDetectors(result.hz, t);
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function handleError(error) {
+    console.error(error);
+    const message = error?.message || String(error);
+    setState("error", "エラー");
+    log(`ERROR: ${message}`, "err");
+    toast(message);
+  }
+
+  ui.listen.addEventListener("click", async () => {
+    try {
+      await startMicrophone();
+    } catch (e) {
+      handleError(e);
+    }
+  });
+
+  ui.call.addEventListener("click", placeCall);
+  ui.send.addEventListener("click", sendMessage);
+  ui.hang.addEventListener("click", hangUp);
+  ui.input.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !ui.send.disabled) sendMessage();
+  });
+
+  log("ACOUSTIC LINK READY", "ok");
+  log("2台とも「マイクを開始」→ 片方だけ CALL", "dim");
+
+  if (!window.isSecureContext) {
+    log("HTTPSではないため、マイクAPIが使えない可能性があります", "warn");
+  }
+})();
+</script>
+</body>
+</html>
